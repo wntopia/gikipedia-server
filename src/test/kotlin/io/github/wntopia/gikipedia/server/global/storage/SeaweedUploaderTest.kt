@@ -6,8 +6,13 @@ import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.NullAndEmptySource
+import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.core.io.InputStreamResource
 import org.springframework.http.ResponseEntity
@@ -87,15 +92,17 @@ class SeaweedUploaderTest {
         assertThat(url).startsWith("http://public/articles/")
     }
 
-    @Test
-    @DisplayName("publicUrl이 설정되지 않으면 IllegalStateException을 던진다")
-    fun throwsWhenPublicUrlMissing() {
-        val environment = SeaweedEnvironment(filerUrl = "http://filer", publicUrl = null)
-        val uploader = SeaweedUploader(filerClient, environment)
-        val file = MockMultipartFile("image", "photo.png", "image/png", "data".toByteArray())
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = ["  "])
+    @DisplayName("publicUrl이 비어 있으면 업로드 시점이 아니라 생성(기동) 시점에 실패하고 filer에 PUT하지 않는다 (#48)")
+    fun failsAtConstructionWhenPublicUrlMissing(publicUrl: String?) {
+        val environment = SeaweedEnvironment(filerUrl = "http://filer", publicUrl = publicUrl)
 
-        assertThatThrownBy { uploader.upload(file, "articles") }
+        assertThatThrownBy { SeaweedUploader(filerClient, environment) }
             .isInstanceOf(IllegalStateException::class.java)
+            .hasMessageContaining("seaweedfs.public-url")
+        verify(filerClient, never()).put()
     }
 
     @Test
