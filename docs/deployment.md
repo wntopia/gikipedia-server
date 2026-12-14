@@ -51,7 +51,7 @@ Secret에 넣는 `application.yaml` 전문에는 아래 값들을 실제 값으�
 | `DATAGSM_OAUTH_TOKEN_URI` | DataGSM OAuth token 엔드포인트 |
 | `DATAGSM_OAUTH_USER_INFO_URI` | DataGSM OAuth user-info 엔드포인트 |
 | `SEAWEEDFS_FILER_URL` | SeaweedFS Filer 엔드포인트. 앱은 systemd로 호스트에서 직접 뜨고 SeaweedFS는 `docker-compose.yml`로 같은 호스트에 포트가 바인딩되므로 `http://localhost:8888`을 쓴다(컨테이너 서비스명이 아님). |
-| `SEAWEEDFS_PUBLIC_URL` | SeaweedFS 퍼블릭 URL (이미지 조회에 쓰이는 base URL). 클라이언트(브라우저)가 직접 접근하므로 서버가 외부에서 접근 가능한 도메인/IP여야 한다 — `localhost`는 운영에서 쓸 수 없다. |
+| `SEAWEEDFS_PUBLIC_URL` | 업로드한 이미지 URL의 base. filer는 외부에 열지 않고 앱의 `GET /api/v1/files/**`가 filer에서 읽어 내려주므로, 브라우저가 앱 API에 닿는 주소 + `/api/v1/files`로 둔다(예: `https://<도메인>/api/v1/files`). 업로드 시점의 값이 URL 전체로 DB에 저장되므로 바꾼 뒤 올린 이미지부터 반영된다. |
 | `ARTICLE_REVISION_CACHE_MAX_ENTRIES` | 아티클 리비전 캐시 최대 엔트리 수 (기본값 있음) |
 | `ARTICLE_REVISION_CACHE_TTL_HOURS` | 아티클 리비전 캐시 TTL (기본값 있음) |
 | `COLLABORATION_CRDT_TTL_HOURS` | 협업 CRDT TTL (기본값 있음) |
