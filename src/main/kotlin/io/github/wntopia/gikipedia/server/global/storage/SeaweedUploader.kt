@@ -16,8 +16,13 @@ import java.util.UUID
 @Component
 class SeaweedUploader(
     private val filerClient: RestClient,
-    private val environment: SeaweedEnvironment,
+    environment: SeaweedEnvironment,
 ) {
+    // 설정 누락을 첫 업로드의 500(#48)이 아니라 기동 실패로 드러낸다. filer-url은 SeaweedConfig가 같은 방식으로 검사한다.
+    private val publicUrlBase: String =
+        environment.publicUrl?.takeIf { StringUtils.hasText(it) }?.trimEnd('/')
+            ?: throw IllegalStateException("seaweedfs.public-url must be configured")
+
     fun upload(
         file: MultipartFile,
         keyPrefix: String,
@@ -40,14 +45,7 @@ class SeaweedUploader(
             throw ExpectedException("이미지 업로드에 실패했습니다.", HttpStatus.BAD_GATEWAY)
         }
 
-        return "${publicUrlBase()}/$key"
-    }
-
-    private fun publicUrlBase(): String {
-        if (!StringUtils.hasText(environment.publicUrl)) {
-            throw IllegalStateException("seaweedfs.public-url must be configured")
-        }
-        return environment.publicUrl!!.trimEnd('/')
+        return "$publicUrlBase/$key"
     }
 
     private fun extensionOf(originalFilename: String?): String =
