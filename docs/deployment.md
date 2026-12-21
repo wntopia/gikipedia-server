@@ -149,6 +149,7 @@ Secret이 아니라 Settings → Secrets and variables → Actions → **Variabl
 | Variable | 설명 | 기본값 |
 |---|---|---|
 | `STAGE_APP_PORT` | 스테이지 앱이 listen하는 포트 (`server.port`) | `8080` |
+| `PROD_APP_PORT` | 운영 앱이 listen하는 포트 (`server.port`) | `8080` |
 
 ## Discord 알림 (공통, 기존 CI와 동일 Secret 재사용)
 
