@@ -1,27 +1,22 @@
 # 배포(CD) 환경변수 가이드
 
-`.github/workflows/cd-prod.yml`, `.github/workflows/cd-stage.yml`이 사용하는 GitHub Actions Secrets 목록이다.
+`.github/workflows/cd.yml`이 사용하는 GitHub Actions Secrets 목록이다. `main`에 push되면 배포 서버 한 곳으로 배포한다.
 Repo → Settings → Secrets and variables → Actions → New repository secret에서 등록한다.
 
 ## SSH 접속 정보
 
 | Secret | 설명 | 예시 |
 |---|---|---|
-| `PROD_SSH_HOST` | 운영 서버 호스트 | `ssh.gsmsv.site` |
-| `PROD_SSH_USERNAME` | SSH 접속 계정 | `ubuntu` |
-| `PROD_SSH_KEY` | SSH 접속용 개인키 전문 (패스프레이즈 없는 키) | `-----BEGIN OPENSSH PRIVATE KEY-----...` |
-| `PROD_SSH_PORT` | SSH 포트 | `24143` |
-| `STAGE_SSH_HOST` | 스테이지 서버 호스트 | |
-| `STAGE_SSH_USERNAME` | 스테이지 SSH 접속 계정 | `ubuntu` |
-| `STAGE_SSH_KEY` | 스테이지 SSH 개인키 전문 | |
-| `STAGE_SSH_PORT` | 스테이지 SSH 포트 | |
+| `SSH_HOST` | 배포 서버 호스트 | `ssh.gsmsv.site` |
+| `SSH_USERNAME` | SSH 접속 계정 | `ubuntu` |
+| `SSH_KEY` | SSH 접속용 개인키 전문 (패스프레이즈 없는 키) | `-----BEGIN OPENSSH PRIVATE KEY-----...` |
+| `SSH_PORT` | SSH 포트 | `24143` |
 
 ## 배포 경로
 
 | Secret | 설명 | 예시 |
 |---|---|---|
-| `PROD_APP_DIR` | 운영 서버에서 저장소를 clone/pull할 절대경로 | `/home/ubuntu/gikipedia-server` |
-| `STAGE_APP_DIR` | 스테이지 서버 저장소 경로 | `/home/ubuntu/gikipedia-server-stage` |
+| `APP_DIR` | 배포 서버에서 저장소를 clone/pull할 절대경로 | `/home/ubuntu/gikipedia-server` |
 
 ## application.yaml 전문
 
@@ -30,8 +25,7 @@ Repo → Settings → Secrets and variables → Actions → New repository secre
 
 | Secret | 설명 |
 |---|---|
-| `PROD_APPLICATION_YAML` | 운영용 `application.yaml` 전체 내용 (실제 값 채운 버전) |
-| `STAGE_APPLICATION_YAML` | 스테이지용 `application.yaml` 전체 내용 |
+| `APPLICATION_YAML` | 배포용 `application.yaml` 전체 내용 (실제 값 채운 버전) |
 
 ### `application.yaml` 안에 채워야 할 값 (환경변수로 참조되는 항목)
 
@@ -64,7 +58,7 @@ Secret에 넣는 `application.yaml` 전문에는 아래 값들을 실제 값으�
 > **참고:** MongoDB / Redis / MySQL 연결 정보(`spring.mongodb.uri`,
 > `spring.data.redis.host`/`port`, `spring.datasource.url`/`username`/`password` 등)는
 > 현재 `application.yaml.example`에 플레이스홀더로 선언되어 있지 않다.
-> 운영에서 실제 DB에 연결하려면 `PROD_APPLICATION_YAML` / `STAGE_APPLICATION_YAML` 전문에
+> 배포 서버에서 실제 DB에 연결하려면 `APPLICATION_YAML` 전문에
 > 해당 접속 정보를 직접 추가해야 한다.
 
 ## DB 비밀번호 (docker compose)
@@ -75,19 +69,19 @@ MySQL·MongoDB·Redis는 `docker-compose.yml`로 앱과 같은 호스트에 뜨�
 
 | Secret | 설명 |
 |---|---|
-| `STAGE_MYSQL_PASSWORD` / `PROD_MYSQL_PASSWORD` | MySQL `gikipedia` 계정 비밀번호 |
-| `STAGE_MYSQL_ROOT_PASSWORD` / `PROD_MYSQL_ROOT_PASSWORD` | MySQL root 비밀번호 |
-| `STAGE_MONGO_PASSWORD` / `PROD_MONGO_PASSWORD` | MongoDB root(`gikipedia`) 비밀번호 |
-| `STAGE_REDIS_PASSWORD` / `PROD_REDIS_PASSWORD` | Redis `requirepass` |
+| `MYSQL_PASSWORD` | MySQL `gikipedia` 계정 비밀번호 |
+| `MYSQL_ROOT_PASSWORD` | MySQL root 비밀번호 |
+| `MONGO_PASSWORD` | MongoDB root(`gikipedia`) 비밀번호 |
+| `REDIS_PASSWORD` | Redis `requirepass` |
 
-`*_APPLICATION_YAML`의 접속 정보도 같은 값이어야 한다.
+`APPLICATION_YAML`의 접속 정보도 같은 값이어야 한다.
 
 - `spring.datasource.username`: `gikipedia`
-- `spring.datasource.password`: `*_MYSQL_PASSWORD`
-- `spring.mongodb.uri`: `"mongodb://gikipedia:<*_MONGO_PASSWORD>@localhost:27017/gikipedia?authSource=admin"`
+- `spring.datasource.password`: `MYSQL_PASSWORD`
+- `spring.mongodb.uri`: `"mongodb://gikipedia:<MONGO_PASSWORD>@localhost:27017/gikipedia?authSource=admin"`
   - Spring Boot 4부터 `spring.data.mongodb.uri`가 아니라 `spring.mongodb.uri`이다(`auto-index-creation`은 `spring.data.mongodb` 그대로).
   - 따옴표로 감싸고, 비밀번호의 `@ : / % ? #`는 URL 인코딩한다.
-- `spring.data.redis.password`: `*_REDIS_PASSWORD`
+- `spring.data.redis.password`: `REDIS_PASSWORD`
 
 yaml에 아래 값도 반드시 있어야 앱이 기동된다.
 
@@ -148,7 +142,7 @@ Secret이 아니라 Settings → Secrets and variables → Actions → **Variabl
 
 | Variable | 설명 | 기본값 |
 |---|---|---|
-| `STAGE_APP_PORT` | 스테이지 앱이 listen하는 포트 (`server.port`) | `8080` |
+| `APP_PORT` | 앱이 listen하는 포트 (`server.port`) | `8080` |
 
 ## Discord 알림 (공통, 기존 CI와 동일 Secret 재사용)
 
