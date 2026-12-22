@@ -62,6 +62,15 @@ interface ArticleRepository : JpaRepository<ArticleJpaEntity, Long> {
     )
     fun findRecentlyUpdated(pageable: Pageable): Page<ArticleRecentView>
 
+    /** 모든 문서를 제목 순으로. 제목은 유일해 페이지 사이에 순서가 흔들리지 않는다. 본문은 읽지 않는다. */
+    @Query(
+        value =
+            "SELECT a.id AS id, a.title AS title, a.createdAt AS createdAt, a.updatedAt AS updatedAt " +
+                "FROM ArticleJpaEntity a ORDER BY a.title",
+        countQuery = "SELECT COUNT(a) FROM ArticleJpaEntity a",
+    )
+    fun findAllOrderByTitle(pageable: Pageable): Page<ArticleRecentView>
+
     fun findByTitle(title: String): ArticleJpaEntity?
 
     /** 제목 일괄 존재 여부 확인용. 본문 전체를 읽지 않도록 id와 제목만 가져온다. */
