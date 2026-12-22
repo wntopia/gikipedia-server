@@ -47,4 +47,11 @@ class WikiLinkExtractorTest {
     fun noLinks() {
         assertThat(WikiLinkExtractor.extract("그냥 [단일 대괄호] 본문")).isEmpty()
     }
+
+    @Test
+    @DisplayName("취소선(~~) 안의 링크도 본문에 링크 텍스트가 남아 있으므로 역링크로 뽑고, 마커는 제목에 넣지 않는다")
+    fun linkInsideStrikethroughIsStillALink() {
+        assertThat(WikiLinkExtractor.extract("~~[[기숙사]]~~ 와 ~~[[동아리]] 안내~~ 와 [[~~급식~~]]"))
+            .containsExactly("기숙사", "동아리", "~~급식~~")
+    }
 }
