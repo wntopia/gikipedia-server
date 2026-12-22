@@ -65,7 +65,9 @@ class AuthController(
 
     @Operation(
         summary = "내 로그인 정보 조회",
-        description = "현재 세션의 로그인 사용자 정보를 반환한다. 앱 진입 시 로그인 여부를 판단하는 용도로 쓴다.",
+        description =
+            "현재 세션의 로그인 사용자 정보를 반환한다. 앱 진입 시 로그인 여부를 판단하는 용도로 쓴다. " +
+                "`termsAgreed`로 현재 이용 약관 동의 여부를 알 수 있다(미동의 시 `GET /api/v1/terms`로 약관을 보여준 뒤 동의 API 호출).",
     )
     @ApiResponses(
         value = [

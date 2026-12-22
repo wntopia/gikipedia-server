@@ -10,4 +10,6 @@ data class AuthStatusResDto(
     val user: DataGsmUserInfoResDto?,
     @field:Schema(description = "가입일 (첫 로그인 시각, ISO-8601, UTC)")
     val joinedAt: Instant? = null,
+    @field:Schema(description = "현재 이용 약관(`GET /api/v1/terms`)에 동의했는지. 약관이 개정되어 버전이 바뀌면 다시 false가 된다.")
+    val termsAgreed: Boolean = false,
 )
