@@ -257,14 +257,34 @@ class ReconstructArticleServiceImplTest {
     }
 
     @Test
-    @DisplayName("한 번도 수정되지 않은 문서는 빈 목록이다")
-    fun listRevisionsEmptyForUntouchedArticle() {
+    @DisplayName("생성 항목이 기록되기 이전의 문서(히스토리 행 없음)는 빈 목록이다")
+    fun listRevisionsEmptyForLegacyUntouchedArticle() {
         whenever(historyRepository.findTopByArticleIdOrderByRevisionDesc(articleId)).thenReturn(null)
 
         val result = service.listRevisions(articleId, 0, 20)
 
         assertThat(result.items).isEmpty()
         assertThat(result.totalElements).isEqualTo(0)
+    }
+
+    @Test
+    @DisplayName("한 번도 수정되지 않은 새 문서는 생성자가 편집자인 리비전 1 항목이 보이고 복원도 된다")
+    fun untouchedArticleShowsCreationEntry() {
+        val creation = ArticleHistoryJpaEntity(article, 1, "2412 홍길동", articleDiff.generate("", revisionContents[0]))
+        whenever(historyRepository.findTopByArticleIdOrderByRevisionDesc(articleId)).thenReturn(creation)
+        whenever(historyRepository.findByArticleIdAndRevisionBetweenOrderByRevisionAsc(articleId, 1, 1))
+            .thenReturn(listOf(creation))
+        whenever(historyRepository.findByArticleIdAndRevision(articleId, 1)).thenReturn(creation)
+
+        val listed = service.listRevisions(articleId, 0, 20)
+        val revision = service.reconstruct(articleId, 1)
+
+        assertThat(listed.items.map { it.revision to it.editor }).containsExactly(1 to "2412 홍길동")
+        assertThat(listed.totalElements).isEqualTo(1)
+        assertThat(listed.hasNext).isFalse()
+        assertThat(revision.editor).isEqualTo("2412 홍길동")
+        assertThat(revision.content).isEqualTo(revisionContents[0])
+        assertThat(revision.latest).isTrue()
     }
 
     private fun history(

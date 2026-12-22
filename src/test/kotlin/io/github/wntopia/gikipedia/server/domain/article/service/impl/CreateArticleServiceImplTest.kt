@@ -9,9 +9,11 @@ import io.github.wntopia.gikipedia.server.domain.category.dto.response.CategoryR
 import io.github.wntopia.gikipedia.server.domain.category.entity.CategoryJpaEntity
 import io.github.wntopia.gikipedia.server.domain.category.repository.CategoryRepository
 import io.github.wntopia.gikipedia.server.domain.history.event.ArticleUpdatedEvent
+import io.github.wntopia.gikipedia.server.domain.history.service.ArticleHistoryRecorder
 import io.github.wntopia.gikipedia.server.domain.link.service.ArticleLinkIndexer
 import io.github.wntopia.gikipedia.server.domain.user.service.ContributionRecorder
 import io.github.wntopia.gikipedia.server.global.security.session.AuthenticationReader
+import io.github.wntopia.gikipedia.server.global.security.session.EditorIdentity
 import io.github.wntopia.gikipedia.server.global.storage.SeaweedUploader
 import jakarta.servlet.http.HttpSession
 import org.assertj.core.api.Assertions.assertThat
@@ -42,6 +44,7 @@ class CreateArticleServiceImplTest {
     private val contributionRecorder = mock<ContributionRecorder>()
     private val articleLinkIndexer = mock<ArticleLinkIndexer>()
     private val categoryRepository = mock<CategoryRepository>()
+    private val articleHistoryRecorder = mock<ArticleHistoryRecorder>()
     private val session = mock<HttpSession>()
 
     private val service =
@@ -54,6 +57,7 @@ class CreateArticleServiceImplTest {
             contributionRecorder,
             articleLinkIndexer,
             categoryRepository,
+            articleHistoryRecorder,
         )
 
     @BeforeEach
@@ -137,6 +141,29 @@ class CreateArticleServiceImplTest {
         verify(articleRepository).saveAndFlush(captor.capture())
         assertThat(captor.firstValue.createdByUserId).isEqualTo(10L)
         verify(contributionRecorder).recordCreate(10L, 1L)
+    }
+
+    @Test
+    @DisplayName("생성 시 생성자를 편집자로 하는 리비전 1 히스토리를 같은 트랜잭션에서 기록한다")
+    fun recordsCreationRevisionWithCreatorLabel() {
+        val creator = EditorIdentity(10L, "2412 홍길동", "홍길동")
+        whenever(authenticationReader.findEditor(session)).thenReturn(creator)
+
+        service.execute(CreateArticleReqDto(title = "제목", content = "내용"), session)
+
+        val captor = argumentCaptor<ArticleJpaEntity>()
+        verify(articleRepository).saveAndFlush(captor.capture())
+        verify(articleHistoryRecorder).recordCreation(captor.firstValue, creator)
+    }
+
+    @Test
+    @DisplayName("비로그인 생성도 오류 없이 생성자 없는 리비전 1을 기록한다")
+    fun recordsCreationRevisionWithoutCreatorWhenAnonymous() {
+        whenever(authenticationReader.findEditor(session)).thenReturn(null)
+
+        service.execute(CreateArticleReqDto(title = "제목", content = "내용"), session)
+
+        verify(articleHistoryRecorder).recordCreation(any(), org.mockito.kotlin.isNull())
     }
 
     @Test

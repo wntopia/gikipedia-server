@@ -19,7 +19,11 @@ data class ArticleRevisionResDto(
     val title: String,
     @field:Schema(description = "해당 리비전 시점의 본문")
     val content: String,
-    @field:Schema(description = "해당 리비전의 편집자 (\"학번 이름\")", example = "2412 홍길동")
+    @field:Schema(
+        description =
+            "해당 리비전의 편집자 (\"학번 이름\"). 리비전 1은 문서 생성자이며, 비로그인으로 만들었거나 생성자를 알 수 없는 이전 문서는 \"알 수 없음\"",
+        example = "2412 홍길동",
+    )
     val editor: String,
     @field:Schema(description = "해당 리비전의 편집 시각 (ISO-8601, UTC)")
     val editedAt: Instant?,

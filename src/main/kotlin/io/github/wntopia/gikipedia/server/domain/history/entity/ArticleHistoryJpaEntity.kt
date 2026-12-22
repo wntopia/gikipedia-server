@@ -32,7 +32,7 @@ class ArticleHistoryJpaEntity(
     val article: ArticleJpaEntity,
     /** 문서별 순차 리비전 번호(1부터 시작). diff 순차 적용 및 버전 지칭에 사용된다. */
     @field:Column(name = "revision", nullable = false, updatable = false) val revision: Int,
-    /** 수정자 식별자. "학번 + 이름" 형식의 문자열(예: "2412 홍길동"). */
+    /** 수정자 식별자. "학번 + 이름" 형식의 문자열(예: "2412 홍길동"). 리비전 1은 생성자이며, 알 수 없으면 "알 수 없음". */
     @field:Column(name = "editor", nullable = false, updatable = false, length = 255) val editor: String,
     /** 이전 리비전 대비 변경분. unified diff(패치) 문자열. */
     @field:Column(name = "diff", nullable = false, updatable = false, columnDefinition = "TEXT")

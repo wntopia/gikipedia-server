@@ -8,7 +8,11 @@ import java.time.Instant
 data class ArticleRevisionSummaryResDto(
     @field:Schema(description = "리비전 번호", example = "3")
     val revision: Int,
-    @field:Schema(description = "편집자 (\"학번 이름\")", example = "2412 홍길동")
+    @field:Schema(
+        description =
+            "편집자 (\"학번 이름\"). 리비전 1은 문서 생성자이며, 비로그인으로 만들었거나 생성자를 알 수 없는 이전 문서는 \"알 수 없음\"",
+        example = "2412 홍길동",
+    )
     val editor: String,
     @field:Schema(description = "편집 시각 (ISO-8601, UTC)")
     val editedAt: Instant?,

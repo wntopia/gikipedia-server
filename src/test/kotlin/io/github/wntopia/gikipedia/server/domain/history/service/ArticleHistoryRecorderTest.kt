@@ -80,6 +80,87 @@ class ArticleHistoryRecorderTest {
     }
 
     @Test
+    @DisplayName("생성 시 생성자 라벨·계정 id로 리비전 1 히스토리 행과 스냅샷을 기록한다")
+    fun recordsCreationAsRevisionOne() {
+        val created = ArticleJpaEntity(title = "제목", content = "원본", createdByUserId = 7L)
+
+        recorder.recordCreation(created, EditorIdentity(7L, "2412 홍길동"))
+
+        val historyCaptor = argumentCaptor<ArticleHistoryJpaEntity>()
+        verify(historyRepository).save(historyCaptor.capture())
+        val history = historyCaptor.firstValue
+        assertThat(history.revision).isEqualTo(1)
+        assertThat(history.editor).isEqualTo("2412 홍길동")
+        assertThat(history.editorUserId).isEqualTo(7L)
+        assertThat(history.charDelta).isEqualTo(2)
+        assertThat(articleDiff.apply("", history.diff)).isEqualTo("원본")
+        val snapshotCaptor = argumentCaptor<ArticleSnapshotJpaEntity>()
+        verify(snapshotRepository).save(snapshotCaptor.capture())
+        assertThat(snapshotCaptor.firstValue.revision).isEqualTo(1)
+        assertThat(snapshotCaptor.firstValue.content).isEqualTo("원본")
+        // Mongo baseline 이벤트는 생성 서비스가 따로 발행한다.
+        verify(eventPublisher, never()).publishEvent(any<Any>())
+    }
+
+    @Test
+    @DisplayName("비로그인 생성은 라벨을 '알 수 없음'으로, 계정 id는 없이 기록한다")
+    fun recordsAnonymousCreationWithUnknownLabel() {
+        recorder.recordCreation(ArticleJpaEntity(title = "제목", content = "원본"), null)
+
+        val captor = argumentCaptor<ArticleHistoryJpaEntity>()
+        verify(historyRepository).save(captor.capture())
+        assertThat(captor.firstValue.editor).isEqualTo(ArticleHistoryRecorder.UNKNOWN_EDITOR_LABEL)
+        assertThat(captor.firstValue.editorUserId).isNull()
+    }
+
+    @Test
+    @DisplayName("학생이 아닌 계정이 만들면 라벨은 모르지만 계정 id는 articles의 생성자 id로 남긴다")
+    fun recordsNonStudentCreatorIdWithUnknownLabel() {
+        recorder.recordCreation(ArticleJpaEntity(title = "제목", content = "원본", createdByUserId = 9L), null)
+
+        val captor = argumentCaptor<ArticleHistoryJpaEntity>()
+        verify(historyRepository).save(captor.capture())
+        assertThat(captor.firstValue.editor).isEqualTo(ArticleHistoryRecorder.UNKNOWN_EDITOR_LABEL)
+        assertThat(captor.firstValue.editorUserId).isEqualTo(9L)
+    }
+
+    @Test
+    @DisplayName("생성 항목이 있는 문서의 첫 수정은 리비전 2만 쌓고 리비전 1은 다시 만들지 않는다")
+    fun firstEditAfterCreationEntryOnlyAppendsRevisionTwo() {
+        whenever(historyRepository.findTopByArticleIdOrderByRevisionDesc(1L))
+            .thenReturn(ArticleHistoryJpaEntity(article, 1, "2412 홍길동", "diff"))
+
+        val newRevision =
+            recorder.record(
+                article,
+                before = "원본",
+                after = "수정본",
+                editor = EditorIdentity(8L, "2501 김철수"),
+            )
+
+        assertThat(newRevision).isEqualTo(2)
+        val captor = argumentCaptor<ArticleHistoryJpaEntity>()
+        verify(historyRepository).save(captor.capture())
+        assertThat(captor.firstValue.revision).isEqualTo(2)
+        assertThat(captor.firstValue.editor).isEqualTo("2501 김철수")
+        verify(snapshotRepository, never()).save(any())
+    }
+
+    @Test
+    @DisplayName("생성 항목이 없던 이전 문서의 첫 수정은 리비전 1 생성자를 '알 수 없음'으로 남긴다")
+    fun legacyBaselineDoesNotAttributeCreationToFirstEditor() {
+        whenever(historyRepository.findTopByArticleIdOrderByRevisionDesc(1L)).thenReturn(null)
+
+        recorder.record(article, before = "원본", after = "수정본", editor = EditorIdentity(1L, "2412 홍길동"))
+
+        val captor = argumentCaptor<ArticleHistoryJpaEntity>()
+        verify(historyRepository, org.mockito.kotlin.times(2)).save(captor.capture())
+        assertThat(captor.firstValue.revision).isEqualTo(1)
+        assertThat(captor.firstValue.editor).isEqualTo(ArticleHistoryRecorder.UNKNOWN_EDITOR_LABEL)
+        assertThat(captor.secondValue.editor).isEqualTo("2412 홍길동")
+    }
+
+    @Test
     @DisplayName("content 변화가 없으면 리비전을 만들지 않지만, 이미지 등 다른 필드가 바뀌었을 수 있으므로 현재 리비전으로 동기화 이벤트는 다시 발행한다")
     fun noContentChangeStillPublishesEventWithCurrentRevision() {
         whenever(historyRepository.findTopByArticleIdOrderByRevisionDesc(1L))

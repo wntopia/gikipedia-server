@@ -26,8 +26,14 @@ class AuthenticationReader {
 
     fun getEditor(attributes: Map<String, Any?>): EditorIdentity = editorOf(getCurrentUser(attributes))
 
-    private fun editorOf(userInfo: DataGsmUserInfoResDto?): EditorIdentity {
-        val student = userInfo?.student ?: throw ExpectedException("인증이 필요합니다.", HttpStatus.UNAUTHORIZED)
+    /** [getEditor]와 같지만 비로그인·학생이 아닌 계정이면 401 대신 null. 비로그인 문서 생성처럼 편집자가 없어도 되는 곳에서 쓴다. */
+    fun findEditor(session: HttpSession): EditorIdentity? = editorOrNull(getCurrentUser(session))
+
+    private fun editorOf(userInfo: DataGsmUserInfoResDto?): EditorIdentity =
+        editorOrNull(userInfo) ?: throw ExpectedException("인증이 필요합니다.", HttpStatus.UNAUTHORIZED)
+
+    private fun editorOrNull(userInfo: DataGsmUserInfoResDto?): EditorIdentity? {
+        val student = userInfo?.student ?: return null
         return EditorIdentity(userInfo.id, "${student.studentNumber ?: "?"} ${student.name ?: "?"}", student.name)
     }
 
