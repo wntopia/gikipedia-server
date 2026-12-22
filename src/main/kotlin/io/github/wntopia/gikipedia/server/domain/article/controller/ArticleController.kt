@@ -5,6 +5,7 @@ import io.github.wntopia.gikipedia.server.domain.article.dto.request.LookupArtic
 import io.github.wntopia.gikipedia.server.domain.article.dto.request.UpdateArticleImageReqDto
 import io.github.wntopia.gikipedia.server.domain.article.dto.request.UpdateArticleReqDto
 import io.github.wntopia.gikipedia.server.domain.article.dto.response.ArticleEditorsResDto
+import io.github.wntopia.gikipedia.server.domain.article.dto.response.ArticleListItemResDto
 import io.github.wntopia.gikipedia.server.domain.article.dto.response.ArticleResDto
 import io.github.wntopia.gikipedia.server.domain.article.dto.response.LookupArticleTitlesResDto
 import io.github.wntopia.gikipedia.server.domain.article.dto.response.PopularArticleResDto
@@ -14,6 +15,7 @@ import io.github.wntopia.gikipedia.server.domain.article.service.LookupArticleTi
 import io.github.wntopia.gikipedia.server.domain.article.service.QueryArticleByTitleService
 import io.github.wntopia.gikipedia.server.domain.article.service.QueryArticleEditorsService
 import io.github.wntopia.gikipedia.server.domain.article.service.QueryArticleService
+import io.github.wntopia.gikipedia.server.domain.article.service.QueryArticlesService
 import io.github.wntopia.gikipedia.server.domain.article.service.QueryPopularArticlesService
 import io.github.wntopia.gikipedia.server.domain.article.service.QueryRecentChangesService
 import io.github.wntopia.gikipedia.server.domain.article.service.TrackArticleViewService
@@ -63,6 +65,7 @@ class ArticleController(
     private val queryPopularArticlesService: QueryPopularArticlesService,
     private val trackArticleViewService: TrackArticleViewService,
     private val queryArticleEditorsService: QueryArticleEditorsService,
+    private val queryArticlesService: QueryArticlesService,
 ) {
     @Operation(
         summary = "문서 생성",
@@ -85,6 +88,29 @@ class ArticleController(
         @Valid @ModelAttribute reqDto: CreateArticleReqDto,
         @Parameter(hidden = true) session: HttpSession,
     ): CommonApiResponse<ArticleResDto> = CommonApiResponse.created("", createArticleService.execute(reqDto, session))
+
+    @Operation(
+        summary = "전체 문서 목록 조회",
+        description =
+            "모든 문서를 제목 순으로 페이지 단위로 반환한다. 본문은 포함하지 않으며, 본문은 문서 조회로 가져온다. " +
+                "로그인 없이 호출할 수 있다.",
+    )
+    @ApiResponses(
+        value = [
+            ApiResponse(responseCode = "200", description = "조회 성공. 문서가 없으면 빈 목록이다."),
+            ApiResponse(responseCode = "400", description = "page 또는 size가 범위를 벗어남"),
+        ],
+    )
+    @GetMapping
+    fun list(
+        @Parameter(description = "페이지 번호 (0부터, 기본 0)", example = "0")
+        @RequestParam(defaultValue = "0")
+        @Min(0) page: Int,
+        @Parameter(description = "페이지 크기 (1~100, 기본 20)", example = "20")
+        @RequestParam(defaultValue = "20")
+        @Min(1)
+        @Max(100) size: Int,
+    ): PageResDto<ArticleListItemResDto> = queryArticlesService.execute(page, size)
 
     @Operation(
         summary = "제목으로 문서 조회",
