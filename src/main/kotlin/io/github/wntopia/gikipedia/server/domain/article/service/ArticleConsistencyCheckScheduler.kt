@@ -66,8 +66,8 @@ class ArticleConsistencyCheckScheduler(
 
         var mismatchCount = 0
         articleIds.forEach { articleId ->
-            // 한 번도 수정 안 된 문서는 article_histories에 행이 없다 — 그 경우 "생성 시점 그대로"인
-            // 리비전 1이 정답이다(CreateArticleServiceImpl이 발행하는 baseline과 동일한 값).
+            // 생성 시 리비전 1을 기록하기 이전에 만들어져 한 번도 수정 안 된 문서는 article_histories에 행이
+            // 없다 — 그 경우 "생성 시점 그대로"인 리비전 1이 정답이다(CreateArticleServiceImpl이 발행하는 baseline과 동일한 값).
             val trueRevision = trueRevisions[articleId] ?: BASELINE_REVISION
             val mongoRevision = mongoRevisions[articleId]
 

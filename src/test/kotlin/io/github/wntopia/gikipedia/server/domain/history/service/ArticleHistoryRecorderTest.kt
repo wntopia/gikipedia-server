@@ -93,7 +93,8 @@ class ArticleHistoryRecorderTest {
         assertThat(history.editor).isEqualTo("2412 홍길동")
         assertThat(history.editorUserId).isEqualTo(7L)
         assertThat(history.charDelta).isEqualTo(2)
-        assertThat(articleDiff.apply("", history.diff)).isEqualTo("원본")
+        // 리비전 1은 스냅샷에서 복원하므로 diff는 비운다(본문이 TEXT 한도에 가까워도 생성이 실패하지 않게).
+        assertThat(history.diff).isEmpty()
         val snapshotCaptor = argumentCaptor<ArticleSnapshotJpaEntity>()
         verify(snapshotRepository).save(snapshotCaptor.capture())
         assertThat(snapshotCaptor.firstValue.revision).isEqualTo(1)
@@ -270,6 +271,7 @@ class ArticleHistoryRecorderTest {
         val baseline = captor.firstValue
         val edit = captor.secondValue
         assertThat(baseline.charDelta).isEqualTo(4) // 생성 시점 4글자
+        assertThat(baseline.diff).isEmpty()
         assertThat(baseline.summary).isNull()
         assertThat(edit.summary).isEqualTo("오탈자 수정")
         assertThat(edit.minorEdit).isTrue()

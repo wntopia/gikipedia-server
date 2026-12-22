@@ -76,7 +76,8 @@ class ReconstructArticleServiceImplTest {
             revisionContents.mapIndexed { idx, content ->
                 val revision = idx + 1
                 val before = if (idx == 0) "" else revisionContents[idx - 1]
-                history(revision, articleDiff.generate(before, content))
+                // 리비전 1 diff는 비어 있다(스냅샷에서 복원) — 어떤 리비전도 이 diff를 읽지 않아야 한다.
+                history(revision, if (idx == 0) "" else articleDiff.generate(before, content))
             }
         whenever(historyRepository.findByArticleIdOrderByRevisionDesc(articleId))
             .thenReturn(histories.sortedByDescending { it.revision })
@@ -270,7 +271,7 @@ class ReconstructArticleServiceImplTest {
     @Test
     @DisplayName("한 번도 수정되지 않은 새 문서는 생성자가 편집자인 리비전 1 항목이 보이고 복원도 된다")
     fun untouchedArticleShowsCreationEntry() {
-        val creation = ArticleHistoryJpaEntity(article, 1, "2412 홍길동", articleDiff.generate("", revisionContents[0]))
+        val creation = ArticleHistoryJpaEntity(article, 1, "2412 홍길동", "")
         whenever(historyRepository.findTopByArticleIdOrderByRevisionDesc(articleId)).thenReturn(creation)
         whenever(historyRepository.findByArticleIdAndRevisionBetweenOrderByRevisionAsc(articleId, 1, 1))
             .thenReturn(listOf(creation))

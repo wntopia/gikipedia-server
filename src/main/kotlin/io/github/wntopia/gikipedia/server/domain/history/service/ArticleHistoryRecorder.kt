@@ -101,7 +101,8 @@ class ArticleHistoryRecorder(
             BASELINE_REVISION,
             // 라벨을 모르는 생성자라도 계정 id(articles.created_by_user_id)는 남겨 기여 집계·관리자 조회에서 쓸 수 있게 한다.
             EditorIdentity(creator?.userId ?: article.createdByUserId, creator?.label ?: UNKNOWN_EDITOR_LABEL),
-            articleDiff.generate("", content),
+            // 리비전 1은 스냅샷에서 복원하고 압축에서도 제외돼 diff를 읽는 곳이 없다. 본문보다 큰 diff는 TEXT 한도를 넘길 수 있어 비운다.
+            "",
             EditMetadata.NONE,
             content.codePointCount(0, content.length),
         )
