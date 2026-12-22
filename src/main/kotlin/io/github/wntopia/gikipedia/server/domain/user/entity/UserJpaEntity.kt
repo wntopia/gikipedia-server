@@ -5,6 +5,7 @@ import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.Table
 import jakarta.persistence.UniqueConstraint
+import java.time.Instant
 
 /**
  * 한 번이라도 로그인한 사용자. 가입일은 첫 로그인 시점에 생성되는 이 행의 `createdAt`이다.
@@ -29,6 +30,26 @@ class UserJpaEntity(
     @field:Column(name = "role", length = 50)
     var role: String? = role
         protected set
+
+    /** 마지막으로 동의한 이용 약관 버전. null이면 한 번도 동의하지 않았다(기존 가입자 포함). */
+    @field:Column(name = "agreed_terms_version", length = 50)
+    var agreedTermsVersion: String? = null
+        protected set
+
+    /** [agreedTermsVersion]에 동의한 시각. */
+    @field:Column(name = "terms_agreed_at")
+    var termsAgreedAt: Instant? = null
+        protected set
+
+    fun hasAgreedTo(termsVersion: String): Boolean = agreedTermsVersion == termsVersion
+
+    fun agreeTerms(
+        termsVersion: String,
+        at: Instant,
+    ) {
+        agreedTermsVersion = termsVersion
+        termsAgreedAt = at
+    }
 
     /** 로그인할 때마다 최신 계정 정보로 맞춘다. */
     fun refresh(
