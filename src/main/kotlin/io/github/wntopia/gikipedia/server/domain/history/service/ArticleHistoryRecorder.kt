@@ -32,7 +32,7 @@ class ArticleHistoryRecorder(
     /**
      * 문서의 이전 내용(before)에서 새 내용(after)으로의 변경을 새 리비전으로 기록한다.
      *
-     * 첫 수정이라 히스토리가 비어 있으면 생성 시점 내용(before)을 리비전 1(스냅샷)로 먼저 확정한 뒤, 새 내용을 리비전 2로 쌓는다. 이렇게 해야 어떤 리비전이든 "가장 가까운 스냅샷 + 이후 diff"로
+     * 리비전 1은 [recordCreation]이 문서 생성 시점에 기록한다. 이전 문서처럼 히스토리가 비어 있으면 생성 시점 내용(before)을 리비전 1(스냅샷)로 먼저 확정한 뒤, 새 내용을 리비전 2로 쌓는다. 이렇게 해야 어떤 리비전이든 "가장 가까운 스냅샷 + 이후 diff"로
      * 재구성할 수 있다. content 변화가 없으면(diff 없음) 새 리비전은 만들지 않되, 이미지 등 다른 필드만 바뀌었을
      * 수 있으므로(title은 수정 불가) 현재 리비전 그대로 Mongo 동기화 이벤트는 다시 발행한다 — 그래야 Mongo/Redis에
      * 반영된 이미지가 뒤처지지 않는다.
@@ -58,16 +58,8 @@ class ArticleHistoryRecorder(
         val lastRevision = articleHistoryRepository.findTopByArticleIdOrderByRevisionDesc(articleId)?.revision
 
         if (lastRevision == null) {
-            // 최초 수정: 생성 시점 내용을 리비전 1 스냅샷으로 baseline 확정한다.
-            appendHistory(
-                article,
-                BASELINE_REVISION,
-                editor,
-                articleDiff.generate("", before),
-                EditMetadata.NONE,
-                before.codePointCount(0, before.length),
-            )
-            saveSnapshot(article, BASELINE_REVISION, before)
+            // 리비전 1을 생성 시점에 기록하지 않던 시절의 문서 — 최초 수정 때 baseline을 확정한다. 생성자 라벨은 알 수 없다.
+            recordBaseline(article, null, before)
         }
 
         val newRevision = (lastRevision ?: BASELINE_REVISION) + 1
@@ -86,6 +78,35 @@ class ArticleHistoryRecorder(
 
         eventPublisher.publishEvent(buildEvent(article, articleId, newRevision))
         return newRevision
+    }
+
+    /**
+     * 문서 생성 시점의 내용을 리비전 1(히스토리 행 + 스냅샷)로 기록한다. [creator]는 생성자이며, 비로그인이거나 학생 계정이 아니라 라벨을
+     * 알 수 없으면 null이고 이때 라벨은 [UNKNOWN_EDITOR_LABEL]이다. 문서 생성과 같은 트랜잭션에서 호출해야 한다.
+     *
+     * Mongo 동기화 이벤트는 발행하지 않는다 — 생성 서비스가 baseline(리비전 1) 이벤트를 따로 발행한다.
+     */
+    fun recordCreation(
+        article: ArticleJpaEntity,
+        creator: EditorIdentity?,
+    ) = recordBaseline(article, creator, article.content)
+
+    private fun recordBaseline(
+        article: ArticleJpaEntity,
+        creator: EditorIdentity?,
+        content: String,
+    ) {
+        appendHistory(
+            article,
+            BASELINE_REVISION,
+            // 라벨을 모르는 생성자라도 계정 id(articles.created_by_user_id)는 남겨 기여 집계·관리자 조회에서 쓸 수 있게 한다.
+            EditorIdentity(creator?.userId ?: article.createdByUserId, creator?.label ?: UNKNOWN_EDITOR_LABEL),
+            // 리비전 1은 스냅샷에서 복원하고 압축에서도 제외돼 diff를 읽는 곳이 없다. 본문보다 큰 diff는 TEXT 한도를 넘길 수 있어 비운다.
+            "",
+            EditMetadata.NONE,
+            content.codePointCount(0, content.length),
+        )
+        saveSnapshot(article, BASELINE_REVISION, content)
     }
 
     /**
@@ -145,5 +166,8 @@ class ArticleHistoryRecorder(
 
     companion object {
         private const val BASELINE_REVISION = 1
+
+        /** 편집자 라벨을 알 수 없을 때(비로그인 생성, 학생이 아닌 계정, 라벨을 남기기 이전의 문서) 히스토리에 남기는 값. */
+        const val UNKNOWN_EDITOR_LABEL = "알 수 없음"
     }
 }
