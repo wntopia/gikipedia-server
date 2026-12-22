@@ -1,14 +1,20 @@
 package io.github.wntopia.gikipedia.server.domain.article.util
 
-/** 지원하는 위키 문법만 제거한다. 미완성·중첩·미지원 구문은 텍스트로 남긴다. */
+/**
+ * 지원하는 위키 문법만 제거한다. 미완성·중첩·미지원 구문은 텍스트로 남긴다.
+ *
+ * 취소선(`~~텍스트~~`)은 프론트와 문법이 확정되기 전의 임시 기본값이다. 한 줄 안에서 `~~`가 짝이 맞고, 안에 `~~`가 없으며,
+ * 내용이 비어 있지 않을 때만 마커를 제거한다(`~~~`처럼 마커가 더 이어지는 경우도 미지원).
+ */
 object ArticleSearchTextConverter {
     private val whitespace = Regex("[\\p{javaWhitespace}\\p{Z}]+")
+    private val strikethrough = Regex("~~(?!~)((?:(?!~~).)+?)(?<!~)~~(?!~)")
 
     fun convert(content: String): String =
         content
             .lineSequence()
             .joinToString(" ") { line ->
-                stripLinks(stripHeading(line))
+                stripStrikethrough(stripLinks(stripHeading(line)))
             }.replace(whitespace, " ")
             .trim()
 
@@ -24,6 +30,9 @@ object ArticleSearchTextConverter {
         }
         return trimmed.substring(2, trimmed.length - 2).trim().takeIf { it.isNotEmpty() } ?: line
     }
+
+    private fun stripStrikethrough(line: String): String =
+        strikethrough.replace(line) { match -> match.groupValues[1].takeIf { it.isNotBlank() } ?: match.value }
 
     private fun stripLinks(line: String): String =
         buildString {

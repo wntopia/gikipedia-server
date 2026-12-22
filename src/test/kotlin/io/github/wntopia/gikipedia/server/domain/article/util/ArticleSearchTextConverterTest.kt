@@ -49,6 +49,40 @@ class ArticleSearchTextConverterTest {
         }
 
         @Nested
+        @DisplayName("Context: 취소선(~~) 문법이 입력되면")
+        inner class ContextStrikethrough {
+            @TestFactory
+            @DisplayName("It: 짝이 맞는 한 줄짜리 마커만 제거하고 나머지는 텍스트로 남긴다")
+            fun `짝이 맞는 한 줄짜리 마커만 제거하고 나머지는 텍스트로 남긴다`() =
+                listOf(
+                    "급식 ~~중단~~ 안내" to "급식 중단 안내",
+                    "~~가~~ ~~나~~" to "가 나",
+                    "~~약 3~5명~~" to "약 3~5명",
+                    "~~열림만 있음" to "~~열림만 있음",
+                    "닫힘만 있음~~" to "닫힘만 있음~~",
+                    "~~가~~ ~~나" to "가 ~~나",
+                    "~~~~" to "~~~~",
+                    "~~ ~~" to "~~ ~~",
+                    "~~가\n나~~" to "~~가 나~~",
+                    "~~~가~~~" to "~~~가~~~",
+                    // 중첩은 지원하지 않으므로 앞에서부터 짝짓는다(안쪽을 따로 해석하지 않는다)
+                    "~~가 ~~나~~ 다~~" to "가 나 다",
+                    "~~[[급식]]~~ 안내" to "급식 안내",
+                    "[[급식]] ~~[[안내]]~~" to "급식 안내",
+                    "== ~~개요~~ ==\n본문" to "개요 본문",
+                    "== 개요 ==\n~~지난~~ 본문" to "개요 지난 본문",
+                ).map { (input, expected) ->
+                    dynamicTest(input.replace("\n", "\\n")) {
+                        // When
+                        val result = ArticleSearchTextConverter.convert(input)
+
+                        // Then
+                        assertThat(result).isEqualTo(expected)
+                    }
+                }
+        }
+
+        @Nested
         @DisplayName("Context: 닫히지 않은 링크 표식이 반복되면")
         inner class ContextLongUnclosedLinks {
             @Test
